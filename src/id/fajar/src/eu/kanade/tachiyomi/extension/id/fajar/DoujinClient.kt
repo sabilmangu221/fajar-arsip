@@ -187,16 +187,15 @@ class DoujinClient(
         )
     }
 
-    override suspend fun chapters(ref: String): List<ChapterSitus> =
-        item(ref).chapters.map { ch ->
-            ChapterSitus(
-                situs = kode,
-                ref = ch.id,
-                nomor = ch.nomor,
-                nama = "Chapter ${formatNomor(ch.nomor)}",
-                tanggal = ch.dibuat?.let { Instant.tryParse(it) } ?: 0L,
-            )
-        }
+    override suspend fun chapters(ref: String): List<ChapterSitus> = item(ref).chapters.map { ch ->
+        ChapterSitus(
+            situs = kode,
+            ref = ch.id,
+            nomor = ch.nomor,
+            nama = "Chapter ${formatNomor(ch.nomor)}",
+            tanggal = ch.dibuat?.let { Instant.tryParse(it) } ?: 0L,
+        )
+    }
 
     override suspend fun reader(refChapter: String): List<String> {
         // URL gambar bertanda tangan ±24 jam: selalu ambil segar tiap reader
