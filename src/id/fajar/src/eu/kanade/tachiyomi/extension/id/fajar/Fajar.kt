@@ -110,8 +110,11 @@ abstract class Fajar :
     private fun seenUntuk(filter: FilterGabung): MutableSet<String> {
         if (seenPerPencarian.size > 20) seenPerPencarian.clear()
         val kunci = listOf(
-            filter.query, filter.sort, filter.status,
-            filter.jenis.sorted().joinToString(","), filter.genre.joinToString(",") { it.nama },
+            filter.query,
+            filter.sort,
+            filter.status,
+            filter.jenis.sorted().joinToString(","),
+            filter.genre.joinToString(",") { it.nama },
             filter.chapterMin,
         ).joinToString("|")
         return seenPerPencarian.getOrPut(kunci) {
@@ -119,11 +122,9 @@ abstract class Fajar :
         }
     }
 
-    override suspend fun getPopularManga(page: Int): MangasPage =
-        browseGabung(page, FilterGabung(sort = SortGabung.POPULER))
+    override suspend fun getPopularManga(page: Int): MangasPage = browseGabung(page, FilterGabung(sort = SortGabung.POPULER))
 
-    override suspend fun getLatestUpdates(page: Int): MangasPage =
-        browseGabung(page, FilterGabung(sort = SortGabung.TERBARU))
+    override suspend fun getLatestUpdates(page: Int): MangasPage = browseGabung(page, FilterGabung(sort = SortGabung.TERBARU))
 
     override suspend fun getSearchMangaList(
         page: Int,
@@ -363,11 +364,13 @@ abstract class Fajar :
         val maksGabung = chapterGabung.maxOfOrNull { it.nomor }
         val status = when {
             urut.any { it.status == StatusKomik.COMPLETED } &&
-                (maksGabung == null || chapterGabung.any { ch ->
-                    ch.nomor == maksGabung && ch.refs.any { ref ->
-                        urut.any { it.situs == ref.situs && it.status == StatusKomik.COMPLETED }
+                (
+                    maksGabung == null || chapterGabung.any { ch ->
+                        ch.nomor == maksGabung && ch.refs.any { ref ->
+                            urut.any { it.situs == ref.situs && it.status == StatusKomik.COMPLETED }
+                        }
                     }
-                }) -> SManga.COMPLETED
+                    ) -> SManga.COMPLETED
             urut.count { it.status == StatusKomik.ONGOING } >=
                 urut.count { it.status == StatusKomik.ON_HIATUS } &&
                 urut.any { it.status == StatusKomik.ONGOING } -> SManga.ONGOING

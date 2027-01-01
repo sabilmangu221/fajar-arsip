@@ -99,8 +99,7 @@ fun normalisasiSlug(ref: String): String {
 
 private fun token(s: String): Set<String> = s.split(' ').filter { it.isNotEmpty() }.toSet()
 
-private fun angkaDiJudul(s: String): List<String> =
-    Regex("\\d+").findAll(s).map { it.value.trimStart('0').ifEmpty { "0" } }.toList()
+private fun angkaDiJudul(s: String): List<String> = Regex("\\d+").findAll(s).map { it.value.trimStart('0').ifEmpty { "0" } }.toList()
 
 private val PENANDA_SEKUEL = setOf(
     "season", "part", "vol", "volume", "2nd", "3rd", "4th", "ii", "iii", "iv",
@@ -119,7 +118,9 @@ private fun levenshtein(a: String, b: String): Int {
             val cost = if (a[i - 1] == b[j - 1]) 0 else 1
             curr[j] = minOf(prev[j] + 1, curr[j - 1] + 1, prev[j - 1] + cost)
         }
-        val tmp = prev; prev = curr; curr = tmp
+        val tmp = prev
+        prev = curr
+        curr = tmp
     }
     return prev[b.length]
 }
@@ -263,8 +264,7 @@ fun base64UrlDecode(s: String): ByteArray? {
 
 data class RefSitus(val situs: SitusKode, val ref: String)
 
-fun encodeRef(situs: SitusKode, ref: String): String =
-    "${situs.kode}-${base64UrlEncode(ref.toByteArray(Charsets.UTF_8))}"
+fun encodeRef(situs: SitusKode, ref: String): String = "${situs.kode}-${base64UrlEncode(ref.toByteArray(Charsets.UTF_8))}"
 
 fun decodeRef(s: String): RefSitus? {
     val kode = s.substringBefore('-', "")
@@ -305,8 +305,7 @@ fun parseUrlChapter(url: String): Pair<Double, List<RefSitus>>? {
     return nomor to refs.filterNotNull()
 }
 
-fun formatNomor(nomor: Double): String =
-    if (nomor == nomor.toLong().toDouble()) nomor.toLong().toString() else nomor.toString()
+fun formatNomor(nomor: Double): String = if (nomor == nomor.toLong().toDouble()) nomor.toLong().toString() else nomor.toString()
 
 // ------------------------------------------------------------ merge chapter
 
@@ -315,7 +314,10 @@ fun formatNomor(nomor: Double): String =
 // chapter MwLand yang diketahui terkunci turun ke belakang.
 fun gabungChapter(perSitus: List<List<ChapterSitus>>): List<ChapterGabung> {
     val preferensi = mapOf(
-        SitusKode.MW to 0, SitusKode.MS to 1, SitusKode.KD to 2, SitusKode.DJ to 3,
+        SitusKode.MW to 0,
+        SitusKode.MS to 1,
+        SitusKode.KD to 2,
+        SitusKode.DJ to 3,
     )
     return perSitus.flatten()
         .groupBy { it.nomor }

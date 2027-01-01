@@ -68,8 +68,7 @@ class MwLandClient(
     override val kode = SitusKode.MW
     override fun base(): String = baseProvider()
 
-    private suspend fun dokumen(url: HttpUrl): Document =
-        client.get(url, headers(), Fetch.DOCUMENT).asJsoup()
+    private suspend fun dokumen(url: HttpUrl): Document = client.get(url, headers(), Fetch.DOCUMENT).asJsoup()
 
     override suspend fun browse(page: Int, filter: FilterGabung): HasilKartu {
         if (filter.query.isNotBlank()) {
@@ -159,8 +158,10 @@ class MwLandClient(
                 },
                 jenis = meta?.groupValues?.get(1)?.lowercase(),
                 status = meta?.groupValues?.get(2)?.let { statusDariTeks(it) },
-                chapterTerakhir = (meta?.groupValues?.get(3)?.takeIf { it.isNotEmpty() }
-                    ?: chSaja?.groupValues?.get(1))?.toDoubleOrNull(),
+                chapterTerakhir = (
+                    meta?.groupValues?.get(3)?.takeIf { it.isNotEmpty() }
+                        ?: chSaja?.groupValues?.get(1)
+                    )?.toDoubleOrNull(),
             )
         }
         .distinctBy { it.ref }
@@ -244,8 +245,7 @@ class ThemesiaClient(
 ) : KlienSitus {
     override fun base(): String = baseProvider()
 
-    private suspend fun dokumen(url: HttpUrl): Document =
-        client.get(url, headers(), Fetch.DOCUMENT).asJsoup()
+    private suspend fun dokumen(url: HttpUrl): Document = client.get(url, headers(), Fetch.DOCUMENT).asJsoup()
 
     override suspend fun browse(page: Int, filter: FilterGabung): HasilKartu {
         // type= hanya menerima satu nilai (multi koma = 0 hasil, terverifikasi
