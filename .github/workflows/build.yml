@@ -47,7 +47,7 @@ jobs:
       - name: Unit test
         run: |
           chmod +x gradlew
-          ./gradlew :src:id:fajar:testReleaseUnitTest --stacktrace
+          ./gradlew :src:id:fajar:testDebugUnitTest --stacktrace
 
       - name: Build
         env:
