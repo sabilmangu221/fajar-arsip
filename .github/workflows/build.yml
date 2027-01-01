@@ -44,6 +44,11 @@ jobs:
           echo "$SIGNING_KEY_B64" | base64 -d > signingkey.jks
           ls -la signingkey.jks
 
+      - name: Unit test
+        run: |
+          chmod +x gradlew
+          ./gradlew :src:id:fajar:testReleaseUnitTest --stacktrace
+
       - name: Build
         env:
           KEY_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD }}

@@ -6,18 +6,42 @@ plugins {
 
 keiyoushi {
     name = "Fajar"
-    versionCode = 1
+    versionCode = 2
     contentWarning = ContentWarning.NSFW
     libVersion = "1.6"
 
     deeplink {
         host("mwland.my")
         host("*.mwland.my")
+        host("komikdewasa.mom")
+        host("komikdewasa.art")
+        host("mangasusuku.com")
+        host("doujin.desu.xxx")
         path("/komik/..*")
+        path("/manga/..*")
     }
 
     source {
         lang = "id"
         baseUrl = "https://beta.mwland.my"
     }
+}
+
+// Unit test logika gabungan murni (di luar sourceSet main "src").
+android {
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+    }
+    sourceSets {
+        named("test") {
+            java.directories.clear()
+            java.directories.add("test")
+            kotlin.directories.clear()
+            kotlin.directories.add("test")
+        }
+    }
+}
+
+dependencies {
+    testImplementation(libs.junit)
 }
