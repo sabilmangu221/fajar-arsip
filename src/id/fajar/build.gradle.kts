@@ -45,3 +45,8 @@ android {
 dependencies {
     testImplementation(libs.junit)
 }
+
+// KSP compiler sumber tidak perlu jalan di unit test (tidak ada @Source di sana).
+tasks.matching { it.name == "kspDebugUnitTestKotlin" }.configureEach {
+    enabled = false
+}
