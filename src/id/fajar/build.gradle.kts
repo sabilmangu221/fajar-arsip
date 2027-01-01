@@ -44,6 +44,7 @@ android {
 
 dependencies {
     testImplementation(libs.junit)
+    testImplementation(libs.kotlin.stdlib)
 }
 
 // KSP compiler sumber tidak perlu jalan di unit test (tidak ada @Source di sana).
