@@ -196,6 +196,62 @@ class GabungTest {
     }
 
     @Test
+    fun `saring iklan tracker dan ikon dari reader`() {
+        // Bentuk live Mangasusu: ikon + tracker + banner cdnfgo.xyz ikut
+        // tertangkap #readerarea img di sela halaman asli cdn-2.uqni.net.
+        val campuran = listOf(
+            "https://mangasusuku.com/wp-content/themes/x/readerarea.svg",
+            "https://cdnfgo.xyz/banner/iklan.gif",
+            "https://cdn-2.uqni.net/chapter/1/01.jpg",
+            "https://sstatic1.histats.com/0.gif",
+            "https://cdn-2.uqni.net/chapter/1/02.jpg",
+        )
+        assertEquals(
+            listOf(
+                "https://cdn-2.uqni.net/chapter/1/01.jpg",
+                "https://cdn-2.uqni.net/chapter/1/02.jpg",
+            ),
+            saringGambarReader(campuran),
+        )
+    }
+
+    @Test
+    fun `semua gambar dari host iklan tidak dibuang`() {
+        // Chapter lama yang gambar aslinya memang di cdnfgo.xyz: daftar
+        // harus utuh, probe/fallback yang menangani bila tak terjangkau.
+        val semua = listOf(
+            "https://cdnfgo.xyz/library/123/01.jpg",
+            "https://cdnfgo.xyz/library/123/02.jpg",
+        )
+        assertEquals(semua, saringGambarReader(semua))
+        // Ikon/tracker tetap dibuang walau sisanya host iklan.
+        assertEquals(
+            semua,
+            saringGambarReader(
+                listOf("https://mangasusuku.com/readerarea.svg") + semua,
+            ),
+        )
+    }
+
+    @Test
+    fun `keputusan probe gambar`() {
+        // Gagal koneksi/DNS (sinkhole 0.0.0.0) dan gambar hilang: lanjut.
+        assertFalse(probeTerjangkau(null))
+        assertFalse(probeTerjangkau(404))
+        assertFalse(probeTerjangkau(410))
+        // Host menjawab, termasuk 403: pakai sumber itu.
+        assertTrue(probeTerjangkau(200))
+        assertTrue(probeTerjangkau(206))
+        assertTrue(probeTerjangkau(403))
+        // Pilihan berurutan: sumber pertama gagal -> berikutnya yang jalan.
+        assertEquals(1, pilihSumberProbe(listOf(null, 200, 200)))
+        assertEquals(0, pilihSumberProbe(listOf(403, 200)))
+        assertEquals(2, pilihSumberProbe(listOf(404, null, 200)))
+        // Semua gagal -> sumber pertama, error aslinya yang tampil.
+        assertEquals(0, pilihSumberProbe(listOf(null, 404, null)))
+    }
+
+    @Test
     fun `sort chapter terbanyak client side`() {
         val a = kartu(SitusKode.MW, "/komik/1-a", "Judul A", chapter = 10.0, peringkat = 0)
         val b = kartu(SitusKode.MW, "/komik/2-b", "Judul B", chapter = 200.0, peringkat = 1)

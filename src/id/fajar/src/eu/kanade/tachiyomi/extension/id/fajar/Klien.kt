@@ -224,9 +224,11 @@ class MwLandClient(
 
     override suspend fun reader(refChapter: String): List<String> {
         val document = dokumen("${base()}$refChapter".toHttpUrl())
-        val gambar = document.select(".bm-reader__pages img").mapNotNull { img ->
-            img.absUrl("src").ifBlank { img.absUrl("data-src") }.ifBlank { null }
-        }
+        val gambar = saringGambarReader(
+            document.select(".bm-reader__pages img").mapNotNull { img ->
+                img.absUrl("src").ifBlank { img.absUrl("data-src") }.ifBlank { null }
+            },
+        )
         if (gambar.isEmpty() && document.body().text().contains("Gabung VIP untuk membaca")) {
             throw Exception("Chapter ini terkunci VIP di MwLand")
         }
@@ -389,10 +391,15 @@ class ThemesiaClient(
 
     override suspend fun reader(refChapter: String): List<String> {
         val document = dokumen("${base()}$refChapter".toHttpUrl())
-        val gambar = document.select("#readerarea img").mapNotNull { img ->
-            listOf("src", "data-src", "data-lazy-src")
-                .firstNotNullOfOrNull { attr -> img.absUrl(attr).ifBlank { null } }
-        }.filter { !it.contains("logo", true) }
+        // #readerarea juga memuat ikon readerarea.svg, tracker histats, dan
+        // banner iklan (cdnfgo.xyz); saring non-halaman, tapi jangan buang
+        // host iklan bila itu satu-satunya gambar (chapter lama).
+        val gambar = saringGambarReader(
+            document.select("#readerarea img").mapNotNull { img ->
+                listOf("src", "data-src", "data-lazy-src")
+                    .firstNotNullOfOrNull { attr -> img.absUrl(attr).ifBlank { null } }
+            }.filter { !it.contains("logo", true) },
+        )
         if (gambar.isNotEmpty()) return gambar
         // Cadangan: daftar gambar JSON di script ts_reader.run({...}).
         val script = document.select("script").map { it.data() }
@@ -405,7 +412,8 @@ class ThemesiaClient(
                     .filter { it.startsWith("http") }
                     .toList()
             }.orEmpty()
-        if (dariScript.isEmpty()) throw Exception("Gambar chapter tidak ditemukan di ${kode.nama}")
-        return dariScript
+        val bersih = saringGambarReader(dariScript)
+        if (bersih.isEmpty()) throw Exception("Gambar chapter tidak ditemukan di ${kode.nama}")
+        return bersih
     }
 }

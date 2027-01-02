@@ -333,3 +333,46 @@ fun gabungChapter(perSitus: List<List<ChapterSitus>>): List<ChapterGabung> {
         }
         .sortedByDescending { it.nomor }
 }
+
+// ------------------------------------------------------- saring gambar reader
+
+// Host iklan yang pernah ikut tertangkap selector reader (banner GIF di
+// HTML chapter Mangasusu; cdnfgo.xyz juga disinkhole DNS adblock di HP
+// arif, tes live 2 Jan 2027). Gambar dari host ini hanya dibuang bila
+// masih ada gambar lain: chapter lama bisa saja gambar aslinya memang
+// di host itu, dan membuang semuanya membuat chapter kosong.
+val HOST_IKLAN_READER: Set<String> = setOf("cdnfgo.xyz")
+
+private fun hostDariUrl(url: String): String =
+    url.substringAfter("://", "").substringBefore('/').substringBefore(':').lowercase()
+
+// Buang img non-halaman dari daftar gambar reader: ikon readerarea.svg dan
+// tracker histats tidak pernah halaman komik. Host iklan dikenal dibuang
+// hanya bila tersisa gambar lain sesudahnya.
+fun saringGambarReader(gambar: List<String>): List<String> {
+    val bersih = gambar.filterNot { url ->
+        val rendah = url.lowercase()
+        rendah.contains("readerarea.svg") || hostDariUrl(url).contains("histats")
+    }
+    val tanpaIklan = bersih.filterNot { hostDariUrl(it) in HOST_IKLAN_READER }
+    return if (tanpaIklan.isNotEmpty()) tanpaIklan else bersih
+}
+
+// ---------------------------------------------------------- probe gambar
+
+// Keputusan probe gambar pertama satu sumber: null berarti request gagal
+// total (DNS/koneksi/timeout, mis. host disinkhole 0.0.0.0 oleh DNS
+// adblock) -> coba sumber berikutnya. 404/410 berarti gambar memang
+// tidak ada -> coba berikutnya. Kode HTTP lain (termasuk 403) berarti
+// host terjangkau dari perangkat ini; pakai sumber itu, Mihon yang
+// menangani responsnya seperti biasa.
+fun probeTerjangkau(kodeHttp: Int?): Boolean =
+    kodeHttp != null && kodeHttp != 404 && kodeHttp != 410
+
+// Indeks sumber terpilih dari hasil probe berurutan; bila semua gagal,
+// sumber pertama yang daftar gambarnya berhasil diambil tetap dipakai
+// supaya error aslinya yang tampil, bukan error buatan.
+fun pilihSumberProbe(hasilProbe: List<Int?>): Int {
+    val terjangkau = hasilProbe.indexOfFirst { probeTerjangkau(it) }
+    return if (terjangkau >= 0) terjangkau else 0
+}

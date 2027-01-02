@@ -201,9 +201,11 @@ class DoujinClient(
         // URL gambar bertanda tangan ±24 jam: selalu ambil segar tiap reader
         // dibuka, jangan pakai URL lama. Referer ditangani getImageRequest.
         val (teks, _) = apiGet("${base()}/api/chapters/$refChapter".toHttpUrl())
-        val urls = json.decodeFromString<DjPageList>(teks).urls
-            .map { Parser.unescapeEntities(it, false) }
-            .filter { it.startsWith("http") }
+        val urls = saringGambarReader(
+            json.decodeFromString<DjPageList>(teks).urls
+                .map { Parser.unescapeEntities(it, false) }
+                .filter { it.startsWith("http") },
+        )
         if (urls.isEmpty()) throw Exception("Gambar chapter tidak ditemukan di Doujindesu")
         return urls
     }

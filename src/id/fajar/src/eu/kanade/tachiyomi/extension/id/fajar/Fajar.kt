@@ -10,6 +10,7 @@ import eu.kanade.tachiyomi.source.model.SChapter
 import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.source.model.SMangaUpdate
 import keiyoushi.annotation.Source
+import keiyoushi.network.call
 import keiyoushi.network.rateLimit
 import keiyoushi.source.KeiSource
 import keiyoushi.utils.getPreferencesLazy
@@ -405,6 +406,9 @@ abstract class Fajar :
         val gabung = parseUrlChapter(chapter.url)
         val refs = gabung?.second ?: listOf(RefSitus(SitusKode.MW, chapter.url))
         val errors = mutableListOf<String>()
+        // Daftar gambar pertama yang berhasil diambil: cadangan terakhir
+        // bila probe semua sumber gagal, supaya error aslinya yang tampil.
+        var cadangan: List<String>? = null
         for (ref in refs) {
             val gambar = runCatching {
                 withTimeoutOrNull(TIMEOUT_MS) {
@@ -415,11 +419,53 @@ abstract class Fajar :
                 errors.add("${ref.situs.nama}: ${e.message}")
                 null
             }
-            if (!gambar.isNullOrEmpty()) {
+            if (gambar.isNullOrEmpty()) continue
+            if (cadangan == null) cadangan = gambar
+            // Daftar sukses belum tentu gambarnya terjangkau dari perangkat
+            // ini (host gambar bisa disinkhole DNS adblock, mis.
+            // cdnfgo.xyz/0.0.0.0 di HP arif). Probe gambar pertama; gagal
+            // koneksi/404/410 -> coba sumber berikutnya. Satu sumber saja
+            // tidak perlu probe, hasilnya toh daftar itu juga.
+            if (refs.size == 1 || probeTerjangkau(probeGambar(gambar.first()))) {
                 return gambar.mapIndexed { i, url -> Page(i, imageUrl = url) }
             }
+            errors.add("${ref.situs.nama}: host gambar tidak terjangkau")
+        }
+        cadangan?.let { gambar ->
+            return gambar.mapIndexed { i, url -> Page(i, imageUrl = url) }
         }
         throw Exception("Chapter tidak terbuka di sumber mana pun (${errors.joinToString("; ")})")
+    }
+
+    // Probe satu URL gambar dengan request persis getImageRequest: HEAD,
+    // atau GET Range 1 byte bila server tidak mendukung HEAD (405/501).
+    // Mengembalikan kode HTTP, atau null bila gagal koneksi/DNS/timeout.
+    // Body selalu ditutup, tidak ada unduhan gambar besar.
+    private suspend fun probeGambar(url: String): Int? {
+        val dasar = getImageRequest(Page(0, imageUrl = url))
+        return try {
+            withTimeoutOrNull(PROBE_TIMEOUT_MS) {
+                val head = client.call(dasar.newBuilder().head().build(), ensureSuccess = false)
+                val kode = head.code
+                head.close()
+                if (kode == 405 || kode == 501) {
+                    val range = dasar.newBuilder()
+                        .header("Range", "bytes=0-0")
+                        .get()
+                        .build()
+                    val respons = client.call(range, ensureSuccess = false)
+                    val kodeRange = respons.code
+                    respons.close()
+                    kodeRange
+                } else {
+                    kode
+                }
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            null
+        }
     }
 
     override fun getImageRequest(page: Page): Request {
@@ -446,6 +492,7 @@ abstract class Fajar :
         private const val PREF_DOMAIN_MS = "domain_ms"
         private const val PREF_DOMAIN_DJ = "domain_dj"
         private const val TIMEOUT_MS = 15_000L
+        private const val PROBE_TIMEOUT_MS = 6_000L
         private const val USER_AGENT =
             "Mozilla/5.0 (Linux; Android 16; V2453) AppleWebKit/537.36 " +
                 "(KHTML, like Gecko) Chrome/141.0.0.0 Mobile Safari/537.36"
