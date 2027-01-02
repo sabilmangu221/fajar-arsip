@@ -343,8 +343,7 @@ fun gabungChapter(perSitus: List<List<ChapterSitus>>): List<ChapterGabung> {
 // di host itu, dan membuang semuanya membuat chapter kosong.
 val HOST_IKLAN_READER: Set<String> = setOf("cdnfgo.xyz")
 
-private fun hostDariUrl(url: String): String =
-    url.substringAfter("://", "").substringBefore('/').substringBefore(':').lowercase()
+private fun hostDariUrl(url: String): String = url.substringAfter("://", "").substringBefore('/').substringBefore(':').lowercase()
 
 // Buang img non-halaman dari daftar gambar reader: ikon readerarea.svg dan
 // tracker histats tidak pernah halaman komik. Host iklan dikenal dibuang
@@ -366,8 +365,7 @@ fun saringGambarReader(gambar: List<String>): List<String> {
 // tidak ada -> coba berikutnya. Kode HTTP lain (termasuk 403) berarti
 // host terjangkau dari perangkat ini; pakai sumber itu, Mihon yang
 // menangani responsnya seperti biasa.
-fun probeTerjangkau(kodeHttp: Int?): Boolean =
-    kodeHttp != null && kodeHttp != 404 && kodeHttp != 410
+fun probeTerjangkau(kodeHttp: Int?): Boolean = kodeHttp != null && kodeHttp != 404 && kodeHttp != 410
 
 // Indeks sumber terpilih dari hasil probe berurutan; bila semua gagal,
 // sumber pertama yang daftar gambarnya berhasil diambil tetap dipakai
